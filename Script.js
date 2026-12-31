@@ -62,12 +62,25 @@ function main(config, profileName) {
   config["proxy-groups"] = groups;
   delete config["rule-providers"];
   delete config["sub-rules"];
+  // Steam 下载与控制面直连：域名清单由 blackmatrix7 规则集维护，脚本内不写死。
+  // geosite:steam@cn 只覆盖国内合作 CDN，steamcontent.com 等会先命中 geolocation-!cn 而走代理。
+  config["rule-providers"] = {
+    "steam-cn": {
+      type: "http",
+      behavior: "classical",
+      format: "yaml",
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/SteamCN/SteamCN.yaml",
+      path: "./ruleset/blackmatrix7/SteamCN.yaml",
+      interval: 86400
+    }
+  };
   // 路由和 DNS 复用同一份直连域名分类，避免直连服务依赖虚拟地址映射。
   const localDomains = [
     "GEOSITE,private", "DOMAIN-SUFFIX,cn", "GEOSITE,cn", "GEOSITE,apple-cn",
     "GEOSITE,microsoft@cn", "GEOSITE,category-games@cn", "GEOSITE,steam@cn"
   ];
   config.rules = direct.map(d => "DOMAIN-SUFFIX," + d + ",DIRECT").concat(
+    ["RULE-SET,steam-cn,DIRECT"],
     localDomains.map(rule => rule + ",DIRECT"), [
     "GEOIP,private,DIRECT,no-resolve",
     "GEOSITE,category-ai-!cn," + ai,
